@@ -42,10 +42,13 @@ jobs:
       - run: flutter pub get
       - name: Set Android plugin compile SDK
         run: |
-          find "$HOME/.pub-cache/hosted/pub.dev" -type f \
+          pub_cache="${PUB_CACHE:-$HOME/.pub-cache}"
+          hosted_cache="$pub_cache/hosted/pub.dev"
+          test -d "$hosted_cache"
+          find "$hosted_cache" -type f \
             \( -path '*/android/build.gradle' -o -path '*/android/build.gradle.kts' \) \
             -exec sed -i -E 's/(compileSdk|compileSdkVersion)[[:space:]]*=?[[:space:]]*flutter\.compileSdkVersion/\1 = 36/g' {} +
-          picker_gradle=$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \
+          picker_gradle=$(find "$hosted_cache" -type f \
             \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) \
             -print -quit)
           test -n "$picker_gradle"
