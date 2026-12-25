@@ -42,8 +42,9 @@ jobs:
           cat >> android/build.gradle.kts <<'EOF'
           // Flutter plugins use flutter.compileSdkVersion independently of :app.
           subprojects {
-              afterEvaluate {
-                  val androidExtension = extensions.findByName("android") ?: return@afterEvaluate
+              plugins.withId("com.android.library") {
+                  val androidExtension = extensions.findByName("android")
+                      ?: error("Android library plugin has no android extension in $name")
                   val setter = androidExtension.javaClass.methods.firstOrNull {
                       it.name == "setCompileSdk" && it.parameterCount == 1
                   } ?: error("Could not set compileSdk for $name")
