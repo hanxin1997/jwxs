@@ -1,4 +1,4 @@
-import 'package:flutter/material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'ai/ai_channel.dart';
 import 'ai/assistant.dart';
