@@ -106,9 +106,12 @@ name 是单行姓名，role 是角色定位，personality 是性格，background
         payload.length != _fieldLimits.length) {
       throw invalid;
     }
+    // Capture the validated map so Dart retains its promoted type in the
+    // local reader closure.
+    final fields = payload;
 
     String readField(String field) {
-      final value = payload[field];
+      final value = fields[field];
       if (value is! String ||
           value.trim().isEmpty ||
           value.length > _fieldLimits[field]! ||
