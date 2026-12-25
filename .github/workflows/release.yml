@@ -39,6 +39,18 @@ jobs:
         run: |
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
           grep -q 'compileSdk = 36' android/app/build.gradle.kts
+          cat >> android/build.gradle.kts <<'EOF'
+          // Flutter plugins use flutter.compileSdkVersion independently of :app.
+          subprojects {
+              afterEvaluate {
+                  val androidExtension = extensions.findByName("android") ?: return@afterEvaluate
+                  val setter = androidExtension.javaClass.methods.firstOrNull {
+                      it.name == "setCompileSdk" && it.parameterCount == 1
+                  } ?: error("Could not set compileSdk for $name")
+                  setter.invoke(androidExtension, 36)
+              }
+          }
+          EOF
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
