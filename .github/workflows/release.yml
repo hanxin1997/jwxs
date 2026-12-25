@@ -39,20 +39,17 @@ jobs:
         run: |
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
           grep -q 'compileSdk = 36' android/app/build.gradle.kts
-          cat >> android/build.gradle.kts <<'EOF'
-          // Flutter plugins use flutter.compileSdkVersion independently of :app.
-          subprojects {
-              plugins.withId("com.android.library") {
-                  val androidExtension = extensions.findByName("android")
-                      ?: error("Android library plugin has no android extension in $name")
-                  val setter = androidExtension.javaClass.methods.firstOrNull {
-                      it.name == "setCompileSdk" && it.parameterCount == 1
-                  } ?: error("Could not set compileSdk for $name")
-                  setter.invoke(androidExtension, 36)
-              }
-          }
-          EOF
       - run: flutter pub get
+      - name: Set Android plugin compile SDK
+        run: |
+          find "$HOME/.pub-cache/hosted/pub.dev" -type f \
+            \( -path '*/android/build.gradle' -o -path '*/android/build.gradle.kts' \) \
+            -exec sed -i -E 's/(compileSdk|compileSdkVersion)[[:space:]]*=?[[:space:]]*flutter\.compileSdkVersion/\1 = 36/g' {} +
+          picker_gradle=$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \
+            \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) \
+            -print -quit)
+          test -n "$picker_gradle"
+          grep -Eq 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*36' "$picker_gradle"
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
