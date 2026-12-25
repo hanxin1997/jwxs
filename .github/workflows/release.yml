@@ -42,17 +42,34 @@ jobs:
       - run: flutter pub get
       - name: Set Android plugin compile SDK
         run: |
-          pub_cache="${PUB_CACHE:-$HOME/.pub-cache}"
-          hosted_cache="$pub_cache/hosted/pub.dev"
-          test -d "$hosted_cache"
-          find "$hosted_cache" -type f \
-            \( -path '*/android/build.gradle' -o -path '*/android/build.gradle.kts' \) \
-            -exec sed -i -E 's/(compileSdk|compileSdkVersion)[[:space:]]*=?[[:space:]]*flutter\.compileSdkVersion/\1 = 36/g' {} +
-          picker_gradle=$(find "$hosted_cache" -type f \
-            \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) \
-            -print -quit)
-          test -n "$picker_gradle"
-          grep -Eq 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*36' "$picker_gradle"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          plugins = json.loads(Path('.flutter-plugins-dependencies').read_text())
+          plugin = next(
+              item for item in plugins['plugins']['android']
+              if item['name'] == 'file_picker'
+          )
+          gradle_dir = Path(plugin['path']) / 'android'
+          gradle_file = next(
+              (gradle_dir / name for name in ('build.gradle', 'build.gradle.kts')
+               if (gradle_dir / name).is_file()),
+              None,
+          )
+          if gradle_file is None:
+              raise SystemExit(f'file_picker Android Gradle file not found in {gradle_dir}')
+
+          lines = gradle_file.read_text().splitlines()
+          updated = [
+              '    compileSdk = 36' if 'compileSdk' in line else line
+              for line in lines
+          ]
+          if updated == lines:
+              raise SystemExit(f'Could not update compileSdk in {gradle_file}')
+          gradle_file.write_text('\n'.join(updated) + '\n')
+          print(f'Set file_picker compileSdk to 36 in {gradle_file}')
+          PY
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
